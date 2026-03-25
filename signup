@@ -1,0 +1,66 @@
+<?php
+$host   = 'localhost';
+$db     = 'databasez';
+$dbUser = 'root';
+$dbPass = '';
+
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $dbUser, $dbPass);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("Connection failed: " . $e->getMessage());
+}
+
+$message = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email    = trim($_POST['email']);
+    $password = $_POST['password'];
+
+    // Hash the password
+    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+
+    // Show what's happening (for testing)
+    echo "<p>Email: " . htmlspecialchars($email) . "</p>";
+    echo "<p>Plain password: " . htmlspecialchars($password) . "</p>";
+    echo "<p>Hashed password: " . $hashedPassword . "</p>";
+    echo "<p>Hash length: " . strlen($hashedPassword) . "</p>";
+
+    try {
+        $stmt = $pdo->prepare("INSERT INTO users (email, password) VALUES (?, ?)");
+        $stmt->execute([$email, $hashedPassword]);
+        $message = "✅ Registration successful! Now go login.";
+    } catch (PDOException $e) {
+        if ($e->getCode() == 23000) {
+            $message = "❌ Email already exists.";
+        } else {
+            $message = "❌ Error: " . $e->getMessage();
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register</title>
+</head>
+<body>
+    <h2>Register</h2>
+
+    <?php if ($message): ?>
+        <p><strong><?php echo $message; ?></strong></p>
+    <?php endif; ?>
+
+    <form method="POST" action="">
+        <label>Email:</label><br>
+        <input type="email" name="email" required><br><br>
+
+        <label>Password:</label><br>
+        <input type="password" name="password" required><br><br>
+
+        <button type="submit">Register</button>
+    </form>
+</body>
+</html>
